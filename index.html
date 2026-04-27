@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STOCKR — SHIRYU TAKAHASHI 在庫管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f5f5;
+  --surface:#ffffff;
+  --surface2:#f0f0f0;
+  --border:#e4e4e4;
+  --border2:#c8c8c8;
+  --text:#0a0a0a;
+  --text2:#4a4a4a;
+  --text3:#9a9a9a;
+  --accent:#0a0a0a;
+  --accent-inv:#ffffff;
+  --green:#166534;--green-bg:#f0fdf4;--green-border:#bbf7d0;
+  --yellow:#854d0e;--yellow-bg:#fefce8;--yellow-border:#fde68a;
+  --red:#991b1b;--red-bg:#fef2f2;--red-border:#fecaca;
+  --r:10px;--r-sm:6px;--r-xs:4px;
+  --sh:0 1px 3px rgba(0,0,0,0.06),0 4px 16px rgba(0,0,0,0.05);
+  --sh-lg:0 8px 40px rgba(0,0,0,0.14);
+  --font:'Noto Sans JP',sans-serif;
+  --mono:'DM Mono',monospace;
+  --sb:216px;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;-webkit-font-smoothing:antialiased;line-height:1.5}
+
+/* ── LAYOUT ── */
+.layout{display:grid;grid-template-columns:var(--sb) 1fr;min-height:100vh}
+
+/* ── SIDEBAR ── */
+.sb{background:#0a0a0a;color:#fff;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.sb-logo{padding:24px 20px 20px;border-bottom:1px solid rgba(255,255,255,0.07)}
+.sb-wordmark{font-family:var(--mono);font-size:18px;font-weight:500;letter-spacing:0.1em;color:#fff}
+.sb-sub{font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:rgba(255,255,255,0.3);margin-top:4px}
+.sb-nav{padding:14px 10px;flex:1;overflow-y:auto}
+.sb-grp{font-size:10px;font-weight:500;letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.28);padding:0 10px;margin:16px 0 5px}
+.sb-grp:first-child{margin-top:0}
+.sb-link{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:6px;font-size:13px;color:rgba(255,255,255,0.55);cursor:pointer;transition:all 0.12s;margin-bottom:1px;user-select:none}
+.sb-link:hover{background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.85)}
+.sb-link.active{background:rgba(255,255,255,0.1);color:#fff}
+.sb-link svg{width:14px;height:14px;flex-shrink:0;opacity:.7}
+.sb-link.active svg{opacity:1}
+.sb-foot{padding:14px 10px;border-top:1px solid rgba(255,255,255,0.07)}
+.sb-user{display:flex;align-items:center;gap:9px;padding:6px 10px}
+.sb-av{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,0.12);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:var(--mono)}
+.sb-uname{font-size:12px;color:rgba(255,255,255,0.6);font-weight:400}
+.sb-uplan{font-size:10px;color:rgba(255,255,255,0.28);margin-top:1px}
+
+/* ── TOPBAR ── */
+.main{display:flex;flex-direction:column;min-height:100vh;overflow:hidden}
+.topbar{background:var(--surface);padding:0 28px;height:54px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20;flex-shrink:0}
+.tb-left{display:flex;align-items:center;gap:10px}
+.pg-title{font-size:14px;font-weight:500}
+.notion-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--text3);background:var(--surface2);padding:3px 8px;border-radius:4px;border:1px solid var(--border)}
+.sync-dot{width:5px;height:5px;border-radius:50%;background:#4ade80;animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+.tb-right{display:flex;align-items:center;gap:7px}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:0 13px;height:32px;border-radius:var(--r-sm);font-size:12.5px;font-family:var(--font);font-weight:500;cursor:pointer;border:1px solid transparent;transition:all .12s;white-space:nowrap;letter-spacing:0.01em}
+.btn svg{width:12px;height:12px;flex-shrink:0}
+.btn-ghost{background:transparent;border-color:var(--border2);color:var(--text2)}
+.btn-ghost:hover{background:var(--surface2);color:var(--text)}
+.btn-primary{background:var(--accent);color:var(--accent-inv)}
+.btn-primary:hover{background:#222}
+.btn-danger{background:var(--red-bg);color:var(--red);border-color:var(--red-border)}
+.btn-danger:hover{background:#fee2e2}
+.icon-btn{width:30px;height:30px;padding:0;justify-content:center;border-radius:var(--r-xs);border:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;display:inline-flex;align-items:center;transition:all .12s}
+.icon-btn:hover{background:var(--surface2);color:var(--text);border-color:var(--border2)}
+.icon-btn.del:hover{background:var(--red-bg);color:var(--red);border-color:var(--red-border)}
+.q-btn{width:22px;height:22px;border-radius:3px;border:1px solid var(--border);background:transparent;cursor:pointer;font-size:13px;font-weight:400;color:var(--text3);display:flex;align-items:center;justify-content:center;transition:all .1s;line-height:1}
+.q-btn:hover{background:var(--surface2);color:var(--text)}
+
+/* ── CONTENT ── */
+.content{padding:22px 28px;flex:1}
+
+/* ── STATS ── */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh);position:relative;overflow:hidden}
+.stat::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--border)}
+.stat.c-warn::after{background:#f59e0b}
+.stat.c-danger::after{background:#ef4444}
+.stat.c-ok::after{background:#22c55e}
+.stat-lbl{font-size:10.5px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
+.stat-val{font-size:26px;font-weight:700;color:var(--text);font-family:var(--mono);line-height:1}
+.stat.c-warn .stat-val{color:var(--yellow)}
+.stat.c-danger .stat-val{color:var(--red)}
+.stat-note{font-size:11px;color:var(--text3);margin-top:4px}
+
+/* ── FILTER ── */
+.filter{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;gap:8px;margin-bottom:14px;box-shadow:var(--sh);flex-wrap:wrap}
+.search-wrap{position:relative;flex:1;min-width:180px}
+.search-wrap svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none;width:13px;height:13px}
+.search-wrap input{width:100%;height:32px;padding:0 10px 0 30px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface2);font-family:var(--font);font-size:13px;color:var(--text);outline:none;transition:all .12s}
+.search-wrap input:focus{border-color:var(--border2);background:var(--surface)}
+.search-wrap input::placeholder{color:var(--text3)}
+.sel{height:32px;padding:0 26px 0 9px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface2);font-family:var(--font);font-size:12.5px;color:var(--text);outline:none;cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%239a9a9a' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center}
+.sep{width:1px;height:18px;background:var(--border);flex-shrink:0}
+.view-tog{display:flex;border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden}
+.vbtn{width:32px;height:32px;border:none;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text3);transition:all .1s}
+.vbtn:hover{background:var(--surface2);color:var(--text2)}
+.vbtn.on{background:var(--accent);color:#fff}
+.vbtn svg{width:13px;height:13px}
+
+/* ── TABLE ── */
+.tcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
+.tcard-hd{padding:11px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.tcard-lbl{font-size:12px;font-weight:500;color:var(--text2)}
+.tcard-cnt{font-size:12px;color:var(--text3)}
+table{width:100%;border-collapse:collapse}
+thead th{padding:9px 10px;text-align:left;font-size:10.5px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);background:var(--surface2);white-space:nowrap;cursor:pointer;user-select:none}
+thead th:hover{color:var(--text2)}
+thead th:first-child{padding-left:18px}
+thead th:last-child{padding-right:18px;text-align:right;cursor:default}
+tbody tr{transition:background .08s}
+tbody tr:hover{background:#fafafa}
+tbody tr:not(:last-child) td{border-bottom:1px solid var(--border)}
+td{padding:11px 10px;font-size:13px;vertical-align:middle}
+td:first-child{padding-left:18px}
+td:last-child{padding-right:18px}
+
+.p-cell{display:flex;align-items:center;gap:9px}
+.p-ico{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;border:1px solid var(--border)}
+.p-name{font-size:13px;font-weight:500;color:var(--text);line-height:1.25}
+.p-sku{font-size:10.5px;color:var(--text3);font-family:var(--mono);margin-top:1px}
+.cat-tag{display:inline-block;padding:2px 7px;border-radius:99px;font-size:11px;font-weight:500;background:var(--surface2);color:var(--text2);border:1px solid var(--border);white-space:nowrap}
+.sbadge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:99px;font-size:11px;font-weight:500;white-space:nowrap}
+.sbadge.ok{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+.sbadge.low{background:var(--yellow-bg);color:var(--yellow);border:1px solid var(--yellow-border)}
+.sbadge.zero{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)}
+.sdot{width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0}
+.qty-num{font-family:var(--mono);font-size:13.5px;font-weight:500;margin-left:6px;color:var(--text)}
+.mono-sm{font-family:var(--mono);font-size:12px;color:var(--text2)}
+.cost-cell{font-family:var(--mono);font-size:12px;color:var(--text2);line-height:1.4}
+.cost-margin{font-size:10.5px;color:var(--green);margin-top:1px}
+.cost-margin.neg{color:var(--red)}
+.action-grp{display:flex;gap:3px;justify-content:flex-end;align-items:center}
+
+/* ── CARDS VIEW ── */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;cursor:pointer;transition:all .15s;box-shadow:var(--sh)}
+.card:hover{box-shadow:var(--sh-lg);transform:translateY(-2px)}
+.c-ico{width:36px;height:36px;border-radius:8px;margin-bottom:10px;display:flex;align-items:center;justify-content:center;font-size:16px;border:1px solid var(--border)}
+.c-name{font-size:13px;font-weight:500;margin-bottom:2px;color:var(--text)}
+.c-sku{font-size:10.5px;color:var(--text3);font-family:var(--mono);margin-bottom:8px}
+.c-footer{display:flex;align-items:center;justify-content:space-between}
+.c-qty{font-family:var(--mono);font-size:18px;font-weight:700;color:var(--text)}
+
+/* ── LOADING / EMPTY / ERROR ── */
+.loading{padding:48px 20px;display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--text3);font-size:13px}
+.spinner{width:22px;height:22px;border:2px solid var(--border);border-top-color:var(--text2);border-radius:50%;animation:spin .65s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{padding:48px 20px;text-align:center}
+.empty-ico{font-size:32px;margin-bottom:10px}
+.empty-t{font-size:14px;font-weight:500;color:var(--text2);margin-bottom:4px}
+.empty-s{font-size:12px;color:var(--text3)}
+.err-box{background:var(--red-bg);border:1px solid var(--red-border);border-radius:var(--r);padding:12px 16px;color:var(--red);font-size:13px;margin-bottom:14px;display:flex;align-items:flex-start;gap:8px;line-height:1.5}
+.err-box svg{flex-shrink:0;margin-top:1px}
+
+/* ── MODAL ── */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,0.35);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.ov.open{display:flex;animation:fade .15s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{background:var(--surface);border-radius:var(--r);box-shadow:var(--sh-lg);overflow:hidden;animation:up .18s ease;width:520px;max-width:100%}
+.modal.sm{width:380px}
+@keyframes up{from{transform:translateY(10px);opacity:0}to{transform:translateY(0);opacity:1}}
+.m-hd{padding:18px 22px 14px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between}
+.m-title{font-size:15px;font-weight:700;color:var(--text)}
+.m-sub{font-size:11.5px;color:var(--text3);margin-top:2px}
+.m-x{width:24px;height:24px;border:none;background:transparent;cursor:pointer;border-radius:4px;font-size:16px;color:var(--text3);display:flex;align-items:center;justify-content:center;line-height:1}
+.m-x:hover{background:var(--surface2);color:var(--text)}
+.m-body{padding:18px 22px}
+.m-ft{padding:12px 22px 18px;display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--border);margin-top:4px}
+
+/* TABS */
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:16px}
+.tab{padding:7px 14px;font-size:12.5px;font-weight:500;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .12s;user-select:none}
+.tab:hover{color:var(--text2)}
+.tab.on{color:var(--text);border-bottom-color:var(--text)}
+
+/* FORM */
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fg .full{grid-column:1/-1}
+.fg .sec-lbl{grid-column:1/-1;font-size:10.5px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);padding-top:4px}
+.fg hr{grid-column:1/-1;border:none;border-top:1px solid var(--border);margin:2px 0}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:11px;font-weight:500;color:var(--text2);letter-spacing:0.04em;text-transform:uppercase}
+.field input,.field select{height:34px;padding:0 9px;border:1px solid var(--border);border-radius:var(--r-sm);font-family:var(--font);font-size:13px;color:var(--text);background:var(--surface2);outline:none;transition:all .12s}
+.field input:focus,.field select:focus{border-color:var(--border2);background:var(--surface)}
+.field input::placeholder{color:var(--text3)}
+.field select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%239a9a9a' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;padding-right:26px;cursor:pointer}
+.qty-ctrl{display:flex;border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden}
+.qty-ctrl button{width:34px;height:34px;border:none;background:var(--surface2);cursor:pointer;font-size:16px;color:var(--text3);display:flex;align-items:center;justify-content:center;transition:all .1s;flex-shrink:0}
+.qty-ctrl button:hover{background:var(--border);color:var(--text)}
+.qty-ctrl input{flex:1;height:34px;border:none;border-left:1px solid var(--border);border-right:1px solid var(--border);text-align:center;font-family:var(--mono);font-size:14px;font-weight:500;color:var(--text);background:var(--surface);outline:none}
+
+/* COST PREVIEW */
+.cost-preview{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px;margin-top:4px}
+.cost-preview-title{font-size:10.5px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-bottom:8px}
+.cost-rows{display:grid;gap:4px}
+.cost-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:5px 8px;background:var(--surface);border-radius:4px;border:1px solid var(--border)}
+.cost-row.total{font-weight:700;background:var(--text);color:#fff;border-color:var(--text)}
+.cost-row.margin-row{border-color:var(--green-border);background:var(--green-bg);color:var(--green);font-weight:500}
+.cost-row.margin-neg{border-color:var(--red-border);background:var(--red-bg);color:var(--red)}
+.cost-row-lbl{color:inherit;opacity:.8}
+.cost-row.total .cost-row-lbl{opacity:.7;color:#fff}
+
+/* TOAST */
+.toast-wrap{position:fixed;bottom:18px;right:18px;z-index:200;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.toast{background:var(--text);color:#fff;padding:9px 14px;border-radius:var(--r-sm);font-size:13px;box-shadow:var(--sh-lg);display:flex;align-items:center;gap:7px;pointer-events:all;animation:tin .2s ease;min-width:200px}
+.toast.ok{border-left:3px solid #4ade80}
+.toast.ng{border-left:3px solid #f87171}
+@keyframes tin{from{transform:translateX(12px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* RESPONSIVE */
+@media(max-width:860px){
+  .layout{grid-template-columns:1fr}
+  .sb{display:none}
+  .stats{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:600px){
+  .content{padding:16px}
+  .topbar{padding:0 16px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- SIDEBAR -->
+<aside class="sb">
+  <div class="sb-logo">
+    <div class="sb-wordmark">STOCKR</div>
+    <div class="sb-sub">Shiryu Takahashi</div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-grp">管理</div>
+    <div class="sb-link active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/></svg>
+      在庫一覧
+    </div>
+    <div class="sb-link" onclick="showToast('準備中です',false)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
+      コスト分析
+    </div>
+    <div class="sb-grp">操作</div>
+    <div class="sb-link" onclick="syncNotion()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>
+      Notionと同期
+    </div>
+    <div class="sb-link" onclick="exportCSV()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      CSVエクスポート
+    </div>
+  </nav>
+  <div class="sb-foot">
+    <div class="sb-user">
+      <div class="sb-av">ST</div>
+      <div>
+        <div class="sb-uname">Shiryu Takahashi</div>
+        <div class="sb-uplan">myart-inc · Notion連携</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div class="tb-left">
+      <span class="pg-title">在庫一覧</span>
+      <div class="notion-chip">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+        Notion DB
+        <div class="sync-dot"></div>
+      </div>
+    </div>
+    <div class="tb-right">
+      <button class="btn btn-ghost" onclick="syncNotion()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>
+        同期
+      </button>
+      <button class="btn btn-ghost" onclick="exportCSV()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        エクスポート
+      </button>
+      <button class="btn btn-primary" onclick="openAdd()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        商品を追加
+      </button>
+    </div>
+  </div>
+
+  <div class="content">
+    <div id="err-area"></div>
+
+    <!-- STATS -->
+    <div class="stats">
+      <div class="stat c-ok">
+        <div class="stat-lbl">総SKU数</div>
+        <div class="stat-val" id="s-total">—</div>
+        <div class="stat-note">登録商品数</div>
+      </div>
+      <div class="stat">
+        <div class="stat-lbl">総在庫</div>
+        <div class="stat-val" id="s-qty">—</div>
+        <div class="stat-note">全在庫の合計</div>
+      </div>
+      <div class="stat c-warn">
+        <div class="stat-lbl">低在庫</div>
+        <div class="stat-val" id="s-low">—</div>
+        <div class="stat-note">残数 5点以下</div>
+      </div>
+      <div class="stat c-danger">
+        <div class="stat-lbl">在庫切れ</div>
+        <div class="stat-val" id="s-zero">—</div>
+        <div class="stat-note">緊急補充が必要</div>
+      </div>
+    </div>
+
+    <!-- FILTER -->
+    <div class="filter">
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="q" placeholder="商品名・SKU・カラーで検索..." oninput="render()">
+      </div>
+      <select class="sel" id="cf" onchange="render()">
+        <option value="">全カテゴリ</option>
+        <option>トップス</option><option>ボトムス</option><option>アウター</option>
+        <option>ドレス・ワンピース</option><option>アクセサリー</option>
+        <option>バッグ</option><option>シューズ</option><option>その他</option>
+      </select>
+      <select class="sel" id="sf" onchange="render()">
+        <option value="">全ステータス</option>
+        <option value="ok">在庫あり</option>
+        <option value="low">低在庫</option>
+        <option value="zero">在庫切れ</option>
+      </select>
+      <select class="sel" id="ssf" onchange="render()">
+        <option value="">全シーズン</option>
+        <option>2025AW</option><option>2025SS</option><option>2024AW</option><option>2024SS</option>
+      </select>
+      <div class="sep"></div>
+      <div class="view-tog">
+        <button class="vbtn on" id="vt" onclick="setView('table')" title="テーブル">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+        </button>
+        <button class="vbtn" id="vc" onclick="setView('cards')" title="カード">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- TABLE VIEW -->
+    <div id="tv">
+      <div class="tcard">
+        <div class="tcard-hd">
+          <span class="tcard-lbl">在庫リスト</span>
+          <span class="tcard-cnt" id="cnt">読み込み中...</span>
+        </div>
+        <div id="tbody">
+          <div class="loading"><div class="spinner"></div>Notionから読み込み中...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CARDS VIEW -->
+    <div id="cv" class="cards-grid" style="display:none"></div>
+  </div>
+</main>
+</div>
+
+<!-- FORM MODAL -->
+<div class="ov" id="form-ov">
+  <div class="modal">
+    <div class="m-hd">
+      <div>
+        <div class="m-title" id="form-t">商品を追加</div>
+        <div class="m-sub">在庫情報と原価を入力してください</div>
+      </div>
+      <button class="m-x" onclick="closeOv('form-ov')">×</button>
+    </div>
+    <div class="m-body">
+      <div class="tabs">
+        <div class="tab on" onclick="switchTab(0)" id="tab-0">基本情報</div>
+        <div class="tab" onclick="switchTab(1)" id="tab-1">原価情報</div>
+      </div>
+      <!-- TAB 0 -->
+      <div id="t0" class="fg">
+        <div class="field full"><label>商品名 *</label><input id="f-name" placeholder="例: ドレープロングコート"></div>
+        <div class="field">
+          <label>カテゴリ</label>
+          <select id="f-cat">
+            <option>トップス</option><option>ボトムス</option><option>アウター</option>
+            <option>ドレス・ワンピース</option><option>アクセサリー</option>
+            <option>バッグ</option><option>シューズ</option><option>その他</option>
+          </select>
+        </div>
+        <div class="field"><label>SKU</label><input id="f-sku" placeholder="ST-001"></div>
+        <div class="field"><label>サイズ</label><input id="f-size" placeholder="S / M / L / FREE"></div>
+        <div class="field"><label>カラー</label><input id="f-color" placeholder="オフホワイト"></div>
+        <div class="field">
+          <label>在庫数</label>
+          <div class="qty-ctrl">
+            <button onclick="adj(-1)">−</button>
+            <input type="number" id="f-qty" value="0" min="0">
+            <button onclick="adj(1)">+</button>
+          </div>
+        </div>
+        <div class="field"><label>上代（円）</label><input type="number" id="f-price" placeholder="0"></div>
+        <div class="field">
+          <label>シーズン</label>
+          <select id="f-season"><option>2025AW</option><option>2025SS</option><option>2024AW</option><option>2024SS</option></select>
+        </div>
+        <div class="field">
+          <label>ステータス</label>
+          <select id="f-status"><option>在庫あり</option><option>低在庫</option><option>在庫切れ</option></select>
+        </div>
+        <div class="field full"><label>備考</label><input id="f-note" placeholder="メモ・特記事項"></div>
+      </div>
+      <!-- TAB 1 -->
+      <div id="t1" class="fg" style="display:none">
+        <div class="sec-lbl">原価内訳</div>
+        <div class="field"><label>パターン費用（円）</label><input type="number" id="f-pat" placeholder="0" oninput="calcPreview()"></div>
+        <div class="field"><label>生地代（円）</label><input type="number" id="f-fab" placeholder="0" oninput="calcPreview()"></div>
+        <div class="field"><label>縫製費用 / 1着（円）</label><input type="number" id="f-sew" placeholder="0" oninput="calcPreview()"></div>
+        <div class="field"><label>縫製ロット数（着）</label><input type="number" id="f-lot" placeholder="0" oninput="calcPreview()"></div>
+        <div id="cprev" class="full" style="display:none">
+          <div class="cost-preview">
+            <div class="cost-preview-title">コストサマリー</div>
+            <div class="cost-rows">
+              <div class="cost-row"><span class="cost-row-lbl">パターン費用</span><span id="cp-pat">¥0</span></div>
+              <div class="cost-row"><span class="cost-row-lbl">生地代</span><span id="cp-fab">¥0</span></div>
+              <div class="cost-row"><span class="cost-row-lbl">縫製費用（1着）</span><span id="cp-sew">¥0</span></div>
+              <div class="cost-row"><span class="cost-row-lbl">縫製ロット合計</span><span id="cp-sewt">¥0</span></div>
+              <div class="cost-row total"><span class="cost-row-lbl">原価合計（ロット）</span><span id="cp-tot">¥0</span></div>
+              <div class="cost-row margin-row" id="cp-mrow"><span class="cost-row-lbl">粗利（1着）</span><span id="cp-mar">¥0</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="m-ft">
+      <button class="btn btn-ghost" onclick="closeOv('form-ov')">キャンセル</button>
+      <button class="btn btn-primary" onclick="save()" id="save-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span id="save-lbl">Notionに保存</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE MODAL -->
+<div class="ov" id="del-ov">
+  <div class="modal sm">
+    <div class="m-hd">
+      <div><div class="m-title">削除の確認</div></div>
+      <button class="m-x" onclick="closeOv('del-ov')">×</button>
+    </div>
+    <div class="m-body">
+      <p style="font-size:13px;color:var(--text2);line-height:1.7">
+        <strong id="del-name" style="color:var(--text)"></strong> をNotionのデータベースから削除します。<br>この操作は取り消せません。
+      </p>
+    </div>
+    <div class="m-ft">
+      <button class="btn btn-ghost" onclick="closeOv('del-ov')">キャンセル</button>
+      <button class="btn btn-danger" onclick="confirmDel()">削除する</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+// ── CONFIG ──
+const NOTION_DB = 'bd4e1dc9-26fa-42f3-acd6-1562d3ee8f62';
+const CAT_EMO = {トップス:'👕',ボトムス:'👖',アウター:'🧥','ドレス・ワンピース':'👗',アクセサリー:'💍',バッグ:'👜',シューズ:'👟',その他:'📦'};
+const CAT_BG = {トップス:'#eff6ff',ボトムス:'#f5f3ff',アウター:'#f4f4f5','ドレス・ワンピース':'#fdf2f8',アクセサリー:'#fefce8',バッグ:'#f0fdf4',シューズ:'#fff7ed',その他:'#f5f5f5'};
+const fmt = n => n != null && n !== '' ? '¥' + Number(n).toLocaleString() : '—';
+const n0 = v => parseFloat(v) || 0;
+
+let items = [], editId = null, delId = null, view = 'table', saving = false;
+
+// ── NOTION via Claude API ──
+async function notion(system, msg) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system,
+      messages: [{role:'user', content: msg}],
+      mcp_servers: [{type:'url', url:'https://mcp.notion.com/mcp', name:'notion'}]
+    })
+  });
+  return r.json();
+}
+
+async function syncNotion() {
+  setLoading();
+  document.getElementById('err-area').innerHTML = '';
+  try {
+    const d = await notion(
+      `You are a data assistant connected to Notion. Query the Notion data source with ID "${NOTION_DB}" and return ALL items as a valid JSON array. Each object must contain: id (page URL as string), name (商品名), cat (カテゴリ), sku (SKU), size (サイズ), color (カラー), qty (在庫数 as integer), price (上代 as number or null), season (シーズン), status (ステータス), pattern (パターン費用 as number or null), fabric (生地代 as number or null), sewCost (縫製費用（1着あたり） as number or null), sewLot (縫製ロット数 as integer or null), note (備考 as string). Return ONLY the raw JSON array with no markdown, no explanation, no code fences.`,
+      `Fetch all items from Notion data source ${NOTION_DB}`
+    );
+    const txt = d.content.filter(b=>b.type==='text').map(b=>b.text).join('');
+    const m = txt.match(/\[[\s\S]*\]/);
+    if (!m) throw new Error('Notionからのデータ解析に失敗しました');
+    items = JSON.parse(m[0]);
+    render();
+    showToast('Notionと同期しました', true);
+  } catch(e) {
+    showErr(e.message);
+    render();
+  }
+}
+
+async function notionCreate(data) {
+  return notion(
+    `You are a Notion assistant. Create a new page in data source "${NOTION_DB}" with exactly these property values. Confirm success.`,
+    `Create page: 商品名="${data.name}", カテゴリ="${data.cat}", SKU="${data.sku}", サイズ="${data.size}", カラー="${data.color}", 在庫数=${data.qty}, 上代=${data.price||0}, シーズン="${data.season}", ステータス="${data.status}", パターン費用=${data.pattern||0}, 生地代=${data.fabric||0}, 縫製費用（1着あたり）=${data.sewCost||0}, 縫製ロット数=${data.sewLot||0}, 備考="${data.note||''}"`
+  );
+}
+
+async function notionUpdate(url, data) {
+  return notion(
+    `You are a Notion assistant. Update the Notion page at URL "${url}" with the given property values.`,
+    `Update page "${url}": 商品名="${data.name}", カテゴリ="${data.cat}", SKU="${data.sku}", サイズ="${data.size}", カラー="${data.color}", 在庫数=${data.qty}, 上代=${data.price||0}, シーズン="${data.season}", ステータス="${data.status}", パターン費用=${data.pattern||0}, 生地代=${data.fabric||0}, 縫製費用（1着あたり）=${data.sewCost||0}, 縫製ロット数=${data.sewLot||0}, 備考="${data.note||''}"`
+  );
+}
+
+async function notionDelete(url) {
+  return notion(
+    `You are a Notion assistant. Archive the Notion page at URL "${url}".`,
+    `Archive page: ${url}`
+  );
+}
+
+// ── RENDER ──
+function filtered() {
+  const q = (document.getElementById('q')?.value||'').toLowerCase();
+  const cf = document.getElementById('cf')?.value||'';
+  const sf = document.getElementById('sf')?.value||'';
+  const ssf = document.getElementById('ssf')?.value||'';
+  return items.filter(i => {
+    if (q && !`${i.name}${i.sku}${i.color}`.toLowerCase().includes(q)) return false;
+    if (cf && i.cat !== cf) return false;
+    if (ssf && i.season !== ssf) return false;
+    if (sf === 'ok' && (i.qty||0) <= 5) return false;
+    if (sf === 'low' && ((i.qty||0) === 0 || (i.qty||0) > 5)) return false;
+    if (sf === 'zero' && (i.qty||0) !== 0) return false;
+    return true;
+  });
+}
+
+function sbadge(qty) {
+  qty = qty || 0;
+  if (qty === 0) return `<span class="sbadge zero"><span class="sdot"></span>在庫切れ</span>`;
+  if (qty <= 5) return `<span class="sbadge low"><span class="sdot"></span>低在庫</span>`;
+  return `<span class="sbadge ok"><span class="sdot"></span>在庫あり</span>`;
+}
+
+function costHTML(i) {
+  const sewT = n0(i.sewCost) * n0(i.sewLot);
+  const tot = n0(i.pattern) + n0(i.fabric) + sewT;
+  const mar = n0(i.price) - n0(i.sewCost) - n0(i.fabric);
+  if (!tot) return '<span style="font-size:11px;color:var(--text3)">未入力</span>';
+  const cls = mar >= 0 ? '' : ' neg';
+  return `<div class="cost-cell">${fmt(tot)}<div class="cost-margin${cls}">粗利 ${fmt(mar)} / 着</div></div>`;
+}
+
+function render() {
+  const f = filtered();
+  document.getElementById('cnt').textContent = `${f.length} / ${items.length} 件`;
+  updateStats();
+
+  if (view === 'table') {
+    if (!f.length) {
+      document.getElementById('tbody').innerHTML = `<div class="empty"><div class="empty-ico">🔍</div><div class="empty-t">該当なし</div><div class="empty-s">検索条件を変えてみてください</div></div>`;
+      return;
+    }
+    document.getElementById('tbody').innerHTML = `<table>
+      <thead><tr>
+        <th>商品名</th><th>カテゴリ</th><th>サイズ</th><th>カラー</th>
+        <th>在庫状況</th><th>上代</th><th>原価 / 粗利</th><th>操作</th>
+      </tr></thead>
+      <tbody>${f.map(i=>`<tr>
+        <td><div class="p-cell">
+          <div class="p-ico" style="background:${CAT_BG[i.cat]||'#f5f5f5'}">${CAT_EMO[i.cat]||'📦'}</div>
+          <div><div class="p-name">${i.name||'—'}</div><div class="p-sku">${i.sku||'—'}</div></div>
+        </div></td>
+        <td><span class="cat-tag">${i.cat||'—'}</span></td>
+        <td class="mono-sm">${i.size||'—'}</td>
+        <td style="font-size:13px">${i.color||'—'}</td>
+        <td><div style="display:flex;align-items:center">${sbadge(i.qty)}<span class="qty-num">${i.qty||0}</span></div></td>
+        <td class="mono-sm">${fmt(i.price)}</td>
+        <td>${costHTML(i)}</td>
+        <td><div class="action-grp">
+          <button class="q-btn" onclick="quickAdj('${i.id}',-1)" title="−1">−</button>
+          <button class="q-btn" onclick="quickAdj('${i.id}',1)" title="+1">+</button>
+          <button class="icon-btn" onclick="openEdit('${i.id}')" title="編集">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="icon-btn del" onclick="openDel('${i.id}')" title="削除">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+          </button>
+        </div></td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+  } else {
+    document.getElementById('cv').innerHTML = f.length ? f.map(i=>`
+      <div class="card" onclick="openEdit('${i.id}')">
+        <div class="c-ico" style="background:${CAT_BG[i.cat]||'#f5f5f5'}">${CAT_EMO[i.cat]||'📦'}</div>
+        <div class="c-name">${i.name||'—'}</div>
+        <div class="c-sku">${i.sku||'—'} · ${i.cat||'—'}</div>
+        <div class="c-footer"><div class="c-qty">${i.qty||0}</div>${sbadge(i.qty)}</div>
+      </div>`).join('') :
+      `<div style="grid-column:1/-1"><div class="empty"><div class="empty-ico">🔍</div><div class="empty-t">該当なし</div></div></div>`;
+  }
+}
+
+function updateStats() {
+  document.getElementById('s-total').textContent = items.length;
+  document.getElementById('s-qty').textContent = items.reduce((a,i)=>a+(i.qty||0),0).toLocaleString();
+  document.getElementById('s-low').textContent = items.filter(i=>i.qty>0&&i.qty<=5).length;
+  document.getElementById('s-zero').textContent = items.filter(i=>(i.qty||0)===0).length;
+}
+
+function setLoading() {
+  document.getElementById('tbody').innerHTML = '<div class="loading"><div class="spinner"></div>Notionから読み込み中...</div>';
+  document.getElementById('cnt').textContent = '読み込み中...';
+}
+
+function showErr(msg) {
+  document.getElementById('err-area').innerHTML = `<div class="err-box">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    ${msg}
+  </div>`;
+  document.getElementById('tbody').innerHTML = `<div class="empty"><div class="empty-ico">⚠️</div><div class="empty-t">読み込みに失敗</div><div class="empty-s">「同期」ボタンで再試行してください</div></div>`;
+}
+
+// ── QUICK ADJUST ──
+async function quickAdj(id, delta) {
+  const item = items.find(i=>i.id===id);
+  if (!item) return;
+  item.qty = Math.max(0, (item.qty||0) + delta);
+  item.status = item.qty===0?'在庫切れ':item.qty<=5?'低在庫':'在庫あり';
+  render();
+  try {
+    await notionUpdate(id, item);
+    showToast('在庫数を更新しました', true);
+  } catch(e) { showToast('更新失敗: '+e.message, false); }
+}
+
+// ── VIEW ──
+function setView(v) {
+  view = v;
+  document.getElementById('tv').style.display = v==='table'?'block':'none';
+  document.getElementById('cv').style.display = v==='cards'?'grid':'none';
+  document.getElementById('vt').classList.toggle('on', v==='table');
+  document.getElementById('vc').classList.toggle('on', v==='cards');
+  render();
+}
+
+// ── MODAL ──
+let activeTab = 0;
+function switchTab(n) {
+  activeTab = n;
+  [0,1].forEach(i=>{
+    document.getElementById(`tab-${i}`).classList.toggle('on',i===n);
+    document.getElementById(`t${i}`).style.display=i===n?'grid':'none';
+  });
+}
+
+function adj(d) { const el=document.getElementById('f-qty'); el.value=Math.max(0,(parseInt(el.value)||0)+d); }
+
+function clearForm() {
+  ['f-name','f-sku','f-size','f-color','f-note'].forEach(id=>document.getElementById(id).value='');
+  ['f-pat','f-fab','f-sew','f-lot','f-price'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-qty').value='0';
+  document.getElementById('f-cat').value='トップス';
+  document.getElementById('f-season').value='2025AW';
+  document.getElementById('f-status').value='在庫あり';
+  document.getElementById('cprev').style.display='none';
+}
+
+function openAdd() {
+  editId=null;
+  document.getElementById('form-t').textContent='商品を追加';
+  document.getElementById('save-lbl').textContent='Notionに保存';
+  clearForm(); switchTab(0);
+  document.getElementById('form-ov').classList.add('open');
+  setTimeout(()=>document.getElementById('f-name').focus(),80);
+}
+
+function openEdit(id) {
+  const item=items.find(i=>i.id===id); if(!item) return;
+  editId=id;
+  document.getElementById('form-t').textContent='商品を編集';
+  document.getElementById('save-lbl').textContent='変更を保存';
+  document.getElementById('f-name').value=item.name||'';
+  document.getElementById('f-cat').value=item.cat||'トップス';
+  document.getElementById('f-sku').value=item.sku||'';
+  document.getElementById('f-size').value=item.size||'';
+  document.getElementById('f-color').value=item.color||'';
+  document.getElementById('f-qty').value=item.qty||0;
+  document.getElementById('f-price').value=item.price||'';
+  document.getElementById('f-season').value=item.season||'2025AW';
+  document.getElementById('f-status').value=item.status||'在庫あり';
+  document.getElementById('f-note').value=item.note||'';
+  document.getElementById('f-pat').value=item.pattern||'';
+  document.getElementById('f-fab').value=item.fabric||'';
+  document.getElementById('f-sew').value=item.sewCost||'';
+  document.getElementById('f-lot').value=item.sewLot||'';
+  calcPreview(); switchTab(0);
+  document.getElementById('form-ov').classList.add('open');
+}
+
+function calcPreview() {
+  const pat=n0(document.getElementById('f-pat').value);
+  const fab=n0(document.getElementById('f-fab').value);
+  const sew=n0(document.getElementById('f-sew').value);
+  const lot=n0(document.getElementById('f-lot').value);
+  const price=n0(document.getElementById('f-price').value);
+  const has=pat||fab||sew||lot;
+  document.getElementById('cprev').style.display=has?'block':'none';
+  if(!has) return;
+  const sewT=sew*lot, tot=pat+fab+sewT, mar=price-sew-fab;
+  document.getElementById('cp-pat').textContent=fmt(pat);
+  document.getElementById('cp-fab').textContent=fmt(fab);
+  document.getElementById('cp-sew').textContent=fmt(sew);
+  document.getElementById('cp-sewt').textContent=fmt(sewT);
+  document.getElementById('cp-tot').textContent=fmt(tot);
+  document.getElementById('cp-mar').textContent=fmt(mar);
+  const mr=document.getElementById('cp-mrow');
+  mr.className='cost-row '+(mar>=0?'margin-row':'margin-neg');
+}
+
+async function save() {
+  if(saving) return;
+  const name=document.getElementById('f-name').value.trim();
+  if(!name){showToast('商品名を入力してください',false);return;}
+  const data={
+    name, cat:document.getElementById('f-cat').value,
+    sku:document.getElementById('f-sku').value.trim()||'—',
+    size:document.getElementById('f-size').value.trim()||'—',
+    color:document.getElementById('f-color').value.trim()||'—',
+    qty:Math.max(0,parseInt(document.getElementById('f-qty').value)||0),
+    price:n0(document.getElementById('f-price').value),
+    season:document.getElementById('f-season').value,
+    status:document.getElementById('f-status').value,
+    note:document.getElementById('f-note').value.trim(),
+    pattern:n0(document.getElementById('f-pat').value),
+    fabric:n0(document.getElementById('f-fab').value),
+    sewCost:n0(document.getElementById('f-sew').value),
+    sewLot:n0(document.getElementById('f-lot').value),
+  };
+  saving=true;
+  document.getElementById('save-lbl').textContent='保存中...';
+  document.getElementById('save-btn').disabled=true;
+  try {
+    if(editId) {
+      Object.assign(items.find(i=>i.id===editId),data);
+      await notionUpdate(editId,data);
+      showToast('Notionに保存しました',true);
+    } else {
+      await notionCreate(data);
+      await syncNotion();
+      showToast('Notionに追加しました',true);
+    }
+    closeOv('form-ov'); render();
+  } catch(e){ showToast('保存失敗: '+e.message,false); }
+  finally {
+    saving=false;
+    document.getElementById('save-lbl').textContent=editId?'変更を保存':'Notionに保存';
+    document.getElementById('save-btn').disabled=false;
+  }
+}
+
+function openDel(id) {
+  delId=id;
+  const item=items.find(i=>i.id===id);
+  document.getElementById('del-name').textContent=item?.name||'';
+  document.getElementById('del-ov').classList.add('open');
+}
+
+async function confirmDel() {
+  if(!delId) return;
+  const url=delId;
+  items=items.filter(i=>i.id!==url);
+  closeOv('del-ov'); render();
+  try { await notionDelete(url); showToast('削除しました',true); }
+  catch(e){ showToast('削除失敗（ローカルは反映済み）',false); }
+  delId=null;
+}
+
+function closeOv(id){ document.getElementById(id).classList.remove('open'); }
+
+// ── EXPORT ──
+function exportCSV() {
+  const h=['商品名','カテゴリ','SKU','サイズ','カラー','在庫数','上代','シーズン','パターン費用','生地代','縫製費用/1着','縫製ロット数','原価合計','粗利/1着','ステータス','備考'];
+  const rows=items.map(i=>{
+    const sewT=n0(i.sewCost)*n0(i.sewLot);
+    return [i.name,i.cat,i.sku,i.size,i.color,i.qty,i.price,i.season,i.pattern,i.fabric,i.sewCost,i.sewLot,n0(i.pattern)+n0(i.fabric)+sewT,n0(i.price)-n0(i.sewCost)-n0(i.fabric),i.status,i.note];
+  });
+  const csv=[h,...rows].map(r=>r.map(c=>`"${c??''}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));
+  a.download=`stockr_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  showToast('CSVをエクスポートしました',true);
+}
+
+// ── TOAST ──
+function showToast(msg, ok=true) {
+  const c=document.getElementById('toasts');
+  const t=document.createElement('div');
+  t.className=`toast ${ok?'ok':'ng'}`;
+  t.textContent=msg;
+  c.appendChild(t);
+  setTimeout(()=>t.remove(),3200);
+}
+
+// ── KEYBOARD ──
+document.querySelectorAll('.ov').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)el.classList.remove('open')}));
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') document.querySelectorAll('.ov.open').forEach(m=>m.classList.remove('open'));
+  if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();document.getElementById('q')?.focus();}
+  if((e.metaKey||e.ctrlKey)&&e.key==='n'){e.preventDefault();openAdd();}
+});
+
+// ── INIT ──
+syncNotion();
+</script>
+</body>
+</html>
